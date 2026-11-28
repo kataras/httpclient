@@ -181,6 +181,11 @@ func Debug(logger DebugLogger) Option {
 	}
 }
 
+// isEventStream reports whether the response is Server-Sent Events.
+func isEventStream(resp *http.Response) bool {
+	return strings.EqualFold(trimHeader(resp.Header.Get(contentTypeKey)), "text/event-stream")
+}
+
 type debugRequestHandler struct {
 	logger DebugLogger
 	client *Client // to read the redaction configuration at request time.
@@ -219,7 +224,10 @@ func (h *debugRequestHandler) EndRequest(ctx context.Context, resp *http.Respons
 		return nil // observers never abort the call.
 	}
 
-	dump, dumpErr := httputil.DumpResponse(resp, true)
+	// An event stream has no end to wait for. Dumping its body would hold
+	// the caller until the server closes it and buffer everything it sent,
+	// so a stream is logged by its status line and headers alone.
+	dump, dumpErr := httputil.DumpResponse(resp, !isEventStream(resp))
 	if dumpErr != nil {
 		return dumpErr
 	}

@@ -1,7 +1,8 @@
 # Changelog
 
-## Next
+## v0.2.1
 
+- `Debug` no longer reads the body of a `text/event-stream` response. It used to dump the whole body before `Do` returned, so a call to a Server-Sent Events endpoint blocked until the server closed the stream, and the caller got every event at once at the end. A stream is now logged by its status line and headers, and its body reaches the caller untouched.
 - `RetryPolicy` treats QUERY (RFC 10008) as idempotent, so a QUERY request that hits a transport error is retried, with its body replayed, without `RetryNonIdempotent`. QUERY is a safe method that carries a body, the shape of a search or a filtered list. The package spells it as the string `"QUERY"` until `go.mod` moves to Go 1.28, which adds `http.MethodQuery`.
 
 ## v0.2.0
